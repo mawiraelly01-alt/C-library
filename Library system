@@ -1,0 +1,125 @@
+#include <iostream>
+#include <vector>
+#include <string>
+
+using namespace std;
+
+class Book {
+private:
+    string title, author, isbn;
+    int availableCopies;
+public:
+    Book(string t, string a, string i, int copies) 
+        : title(t), author(a), isbn(i), availableCopies(copies) {}
+
+    void displayInfo() {
+        cout << "Title: " << title 
+             << ", Author: " << author 
+             << ", ISBN: " << isbn 
+             << ", Available Copies: " << availableCopies << endl;
+    }
+
+    bool isAvailable() { return availableCopies > 0; }
+
+    void borrowCopy() { if (availableCopies > 0) availableCopies--; }
+    void returnCopy() { availableCopies++; }
+
+    string getISBN() { return isbn; }
+    string getTitle() { return title; }
+    string getAuthor() { return author; }
+};
+
+class User {
+private:
+    string name, userID;
+    vector<string> borrowedBooks;
+public:
+    User(string n, string id) : name(n), userID(id) {}
+
+    bool borrowBook(string isbn) {
+        borrowedBooks.push_back(isbn);
+        return true;
+    }
+
+    bool returnBook(string isbn) {
+        for (int i = 0; i < borrowedBooks.size(); i++) {
+            if (borrowedBooks[i] == isbn) {
+                borrowedBooks.erase(borrowedBooks.begin() + i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void displayBorrowedBooks() {
+        cout << "Borrowed Books: ";
+        for (auto b : borrowedBooks) cout << b << " ";
+        cout << endl;
+    }
+
+    string getID() { return userID; }
+};
+
+class Library {
+private:
+    vector<Book> books;
+    vector<User> users;
+public:
+    void addBook(Book b) { books.push_back(b); }
+    void removeBook(string isbn) {
+        for (int i = 0; i < books.size(); i++) {
+            if (books[i].getISBN() == isbn) { books.erase(books.begin() + i); return; }
+        }
+        cout << "Book not found!\n";
+    }
+
+    void searchByTitle(string title) {
+        for (auto &b : books) {
+            if (b.getTitle() == title) b.displayInfo();
+        }
+    }
+
+    void registerUser(User u) { users.push_back(u); }
+
+    bool borrowBook(string userID, string isbn) {
+        for (auto &b : books) {
+            if (b.getISBN() == isbn && b.isAvailable()) {
+                for (auto &u : users) {
+                    if (u.getID() == userID) {
+                        b.borrowCopy();
+                        u.borrowBook(isbn);
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    bool returnBook(string userID, string isbn) {
+        for (auto &b : books) {
+            if (b.getISBN() == isbn) {
+                for (auto &u : users) {
+                    if (u.getID() == userID) {
+                        if (u.returnBook(isbn)) {
+                            b.returnCopy();
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+};
+
+int main() {
+    Library lib;
+    lib.addBook(Book("C++ Basics", "John Doe", "123", 3));
+    lib.registerUser(User("Alice", "U001"));
+
+    lib.borrowBook("U001", "123");
+    lib.returnBook("U001", "123");
+
+    lib.searchByTitle("C++ Basics");
+}
